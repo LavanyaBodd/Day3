@@ -1,0 +1,40 @@
+name: Jenkins Backup
+
+on:
+  workflow_dispatch:           # manual trigger
+  schedule:
+    - cron: '*/5 * * * *'     # every 5 minutes
+
+jobs:
+  backup-jenkins:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Backup Jenkins Home
+        run: |
+          echo "🔹 Starting Jenkins backup..."
+
+          BACKUP_DIR="/tmp/jenkins_backup"
+          TIMESTAMP=$(date +%F_%H-%M-%S)
+
+          # Create backup directory
+          mkdir -p $BACKUP_DIR
+
+          # Use Jenkins home path from env or fallback
+          JENKINS_DIR=${JENKINS_HOME:-/root/.jenkins}
+
+          echo "Backing up from: $JENKINS_DIR"
+
+          tar -czf $BACKUP_DIR/jenkins_home_$TIMESTAMP.tar.gz $JENKINS_DIR
+
+          echo "✅ Backup created at: $BACKUP_DIR/jenkins_home_$TIMESTAMP.tar.gz"
+
+      - name: Verify Backup
+        run: |
+          echo "🔹 Verifying backup files..."
+          ls -lh /tmp/jenkins_backup
+
+

@@ -1,0 +1,35 @@
+name: Nginx Installation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  install-nginx:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Update packages
+        run: |
+          echo "🔹 Updating package list..."
+          sudo apt-get update -y
+
+      - name: Install Nginx
+        run: |
+          echo "🔹 Installing Nginx..."
+          sudo apt-get install -y nginx
+
+      - name: Verify Nginx
+        run: |
+          echo "🔹 Checking Nginx status..."
+          systemctl status nginx | grep Active || true
+
+          echo "🔹 Curl test..."
+          curl -I http://localhost || true
