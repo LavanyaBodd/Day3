@@ -1,4 +1,4 @@
-name: Jenkins Backup
+name: Git Repository Backup
 
 on:
   push:
@@ -7,40 +7,31 @@ on:
   pull_request:
     branches:
       - main
-  workflow_dispatch:           # manual trigger
+  workflow_dispatch:        # manual trigger
   schedule:
-    - cron: '*/5 * * * *'     # every 5 minutes
+    - cron: '0 0 * * *'     # runs every day at 00:00 UTC
 
 jobs:
-  backup-jenkins:
+  backup-repo:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v3
 
-      - name: Backup Jenkins Home
-        run: |
-          echo "🔹 Starting Jenkins backup..."
+      - name: Create backup directory
+        run: mkdir -p ${{ github.workspace }}/repo_backup
 
-          BACKUP_DIR="/tmp/jenkins_backup"
+      - name: Backup repository
+        run: |
           TIMESTAMP=$(date +%F_%H-%M-%S)
+          tar -czvf ${{ github.workspace }}/repo_backup/repo_backup_$TIMESTAMP.tar.gz -C ${{ github.workspace }} .
 
-          # Create backup directory
-          mkdir -p $BACKUP_DIR
+      - name: List backup files
+        run: ls -lh ${{ github.workspace }}/repo_backup
 
-          # Use Jenkins home path from env or fallback
-          JENKINS_DIR=${JENKINS_HOME:-/root/.jenkins}
-
-          echo "Backing up from: $JENKINS_DIR"
-
-          tar -czf $BACKUP_DIR/jenkins_home_$TIMESTAMP.tar.gz $JENKINS_DIR
-
-          echo "✅ Backup created at: $BACKUP_DIR/jenkins_home_$TIMESTAMP.tar.gz"
-
-      - name: Verify Backup
-        run: |
-          echo "🔹 Verifying backup files..."
-          ls -lh /tmp/jenkins_backup
-
-
+      - name: Upload backup as artifact
+        uses: actions/upload-artifact@v4  # updated to latest version
+        with:
+          name: repo-backup-${{ github.run_id }}
+          path: ${{ github.workspace }}/repo_backup/repo_backup_*.tar.gz
